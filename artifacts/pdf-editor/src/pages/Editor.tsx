@@ -169,10 +169,10 @@ function BarTopLabel(props: any) {
 
 // ── INITIAL WIDGET POSITIONS ───────────────────────────────────────────────────
 const INIT_P1: Record<string, WS> = {
-  title:    { x: WX,       y: 10,  w: WW,       h: 30,  visible: true },
-  pie:      { x: WX,       y: 46,  w: 258,      h: 500, visible: true },
-  audience: { x: WX + 264, y: 46,  w: WW - 264, h: 500, visible: true },
-  footer:   { x: WX,       y: 600, w: WW,        h: 20,  visible: true },
+  title:    { x: WX, y: 10,  w: WW,  h: 30,  visible: true },
+  pie:      { x: WX, y: 46,  w: WW,  h: 370, visible: true },
+  audience: { x: WX, y: 422, w: WW,  h: 162, visible: true },
+  footer:   { x: WX, y: 598, w: WW,  h: 20,  visible: true },
 };
 const INIT_P2: Record<string, WS> = {
   blurb:  { x: WX,       y: 10,  w: WW,       h: 50,  visible: true },
@@ -259,6 +259,9 @@ export default function Editor() {
   const updP2  = (i: number, v: string) =>
     setPie2(d => d.map((e, idx) => idx === i ? { ...e, value: parseFloat(v)||0 } : e));
 
+  // ── Font size for pie legend ──
+  const [p1LegendFs, setP1LegendFs] = useState(10.5);
+
   // ── Reset hidden widgets ──
   const resetPage = (page: 1 | 2) => {
     if (page === 1) setW1(INIT_P1);
@@ -299,18 +302,32 @@ export default function Editor() {
     ws: ws[key], onUpdate: upd(key), onDelete: del(key), printing, minW, minH,
   });
 
-  // ── Legend rows with editable value inputs ─────────────────────────────────
+  // ── Legend rows with editable value inputs + font size controls ────────────
   const Pie1Legend = () => (
-    <div style={{ paddingLeft: 6, paddingTop: 4 }}>
-      {pie1.map((d, i) => (
-        <div key={i} style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 6 }}>
-          <div style={{ width: 11, height: 11, background: PIE1_COLORS[i%4], borderRadius: 2, flexShrink: 0 }} />
-          <E v={d.name} set={v => updP1(i, "name", v)} style={{ fontSize: 9.5, color: "#1a3a6e", flex: 1 }} />
-          <input type="number" value={d.value} onChange={e => updP1(i, "value", e.target.value)}
-            style={{ width: 32, fontSize: 9, border: "1px dashed #93c5fd", borderRadius: 3, padding: "0 2px", background: "#eff6ff", color: "#1a3a6e", fontWeight: 700 }} />
-          <span style={{ fontSize: 9, color: "#1a3a6e" }}>%</span>
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", paddingLeft: 8, paddingTop: 4 }}>
+      {/* Font size controls */}
+      {!printing && (
+        <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 8 }}>
+          <span style={{ fontSize: 9, color: "#6b7280", fontWeight: 600 }}>Font size:</span>
+          <button onClick={() => setP1LegendFs(f => Math.max(7, f - 0.5))}
+            style={{ width: 20, height: 20, borderRadius: 4, border: "1px solid #cbd5e1", background: "#f1f5f9", color: "#1a3a6e", fontSize: 13, cursor: "pointer", fontWeight: 700, lineHeight: 1, padding: 0 }}>−</button>
+          <span style={{ fontSize: 10, color: "#1a3a6e", fontWeight: 700, minWidth: 26, textAlign: "center" }}>{p1LegendFs.toFixed(1)}</span>
+          <button onClick={() => setP1LegendFs(f => Math.min(22, f + 0.5))}
+            style={{ width: 20, height: 20, borderRadius: 4, border: "1px solid #cbd5e1", background: "#f1f5f9", color: "#1a3a6e", fontSize: 13, cursor: "pointer", fontWeight: 700, lineHeight: 1, padding: 0 }}>+</button>
         </div>
-      ))}
+      )}
+      {/* Legend items */}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 0 }}>
+        {pie1.map((d, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: Math.max(4, p1LegendFs * 0.8) }}>
+            <div style={{ width: Math.round(p1LegendFs * 1.1), height: Math.round(p1LegendFs * 1.1), background: PIE1_COLORS[i%4], borderRadius: 2, flexShrink: 0 }} />
+            <E v={d.name} set={v => updP1(i, "name", v)} style={{ fontSize: p1LegendFs, color: "#1a3a6e", flex: 1, lineHeight: 1.35, fontWeight: 600 }} />
+            <input type="number" value={d.value} onChange={e => updP1(i, "value", e.target.value)}
+              style={{ width: 34, fontSize: 9, border: "1px dashed #93c5fd", borderRadius: 3, padding: "0 2px", background: "#eff6ff", color: "#1a3a6e", fontWeight: 700 }} />
+            <span style={{ fontSize: 9, color: "#1a3a6e" }}>%</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 
@@ -355,14 +372,21 @@ export default function Editor() {
         </DraggableWidget>
 
         {/* PIE CHART */}
-        <DraggableWidget {...wProps("pie", w1, upd1, del1, 120, 120)}>
+        <DraggableWidget {...wProps("pie", w1, upd1, del1, 160, 100)}>
           {(() => {
             const { w, h } = w1.pie;
-            const pieH = Math.max(60, h - 4 * 22 - 20);
+            const pieColW = Math.round(w * 0.46);
+            const legColW = w - pieColW;
             return (
-              <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column" }}>
-                <SvgPie data={pie1} colors={PIE1_COLORS} w={w} h={pieH} />
-                <Pie1Legend />
+              <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "row" }}>
+                {/* Pie on left */}
+                <div style={{ width: pieColW, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <SvgPie data={pie1} colors={PIE1_COLORS} w={pieColW} h={h} />
+                </div>
+                {/* Legend on right */}
+                <div style={{ width: legColW, flexShrink: 0 }}>
+                  <Pie1Legend />
+                </div>
               </div>
             );
           })()}

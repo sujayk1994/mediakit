@@ -202,9 +202,9 @@ const INIT_P1: Record<string, WS> = {
 };
 const INIT_P2: Record<string, WS> = {
   blurb:     { x: WX,       y: 10,  w: WW,       h: 46,  visible: true  },
-  bar:       { x: WX,       y: 62,  w: 262,      h: 420, visible: true  },
-  barLegend: { x: WX,       y: 486, w: 262,      h: 108, visible: true  },
-  pie2:      { x: WX + 268, y: 62,  w: WW - 268, h: 526, visible: true  },
+  bar:       { x: WX,       y: 62,  w: 228,      h: 416, visible: true  },
+  barLegend: { x: WX,       y: 482, w: 228,      h: 112, visible: true  },
+  pie2:      { x: WX + 234, y: 62,  w: WW - 234, h: 532, visible: true  },
   footer:    { x: WX,       y: 598, w: WW,        h: 20,  visible: false },
 };
 
@@ -410,7 +410,7 @@ export default function Editor() {
         {/* BLURB */}
         <DraggableWidget {...wp("blurb",w2,upd2,del2,120,28)}>
           <div style={{ border:"1px solid rgba(26,58,110,0.18)",borderRadius:4,padding:"5px 10px",background:"rgba(239,246,255,0.7)",height:"100%",boxSizing:"border-box",display:"flex",alignItems:"center" }}>
-            <RE v={p2Blurb} set={setP2Blurb} defaultFs={9.5} style={{ color:"#1a3a6e",lineHeight:1.55,fontStyle:"italic",display:"block" }} />
+            <RE v={p2Blurb} set={setP2Blurb} defaultFs={9.5} style={{ color:"#1a3a6e",lineHeight:1.2,fontStyle:"italic",display:"block" }} />
           </div>
         </DraggableWidget>
 
@@ -467,27 +467,29 @@ export default function Editor() {
           {(() => {
             const { w, h } = w2.pie2;
             const titleH = 28;
-            const pieW   = Math.round(w * 0.44);
-            const rowH   = h - titleH - 4;
+            const pieH   = Math.round((h - titleH) * 0.44);
             return (
               <div style={{ width:"100%",height:"100%",display:"flex",flexDirection:"column",overflow:"hidden" }}>
+                {/* header */}
                 <div style={{ background:"rgba(26,58,110,0.9)",padding:"4px 10px",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"space-between" }}>
                   <RE v={p2TitleRight} set={setP2TitleRight} defaultFs={10} style={{ color:"#fff",fontWeight:700 }} />
                   {!printing && <SmBtn label="+ Slice" onClick={addP2} bg="#10b981" />}
                 </div>
-                <div style={{ display:"flex",gap:5,flex:1,minHeight:0 }}>
-                  <div style={{ flexShrink:0,display:"flex",alignItems:"center" }}>
-                    <SvgPie data={pie2} w={pieW} h={rowH} showLabels={pieW>80} />
-                  </div>
-                  <div style={{ flex:1,overflowY:"auto",paddingTop:4,paddingRight:2 }}>
+                {/* pie chart — takes top portion */}
+                <div style={{ height:pieH,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center" }}>
+                  <SvgPie data={pie2} w={w} h={pieH} />
+                </div>
+                {/* 2-column legend grid — below pie, never clips */}
+                <div style={{ flex:1,overflowY:"auto",padding:"3px 4px 2px" }}>
+                  <div style={{ display:"grid",gridTemplateColumns:"1fr 1fr",gap:"3px 6px" }}>
                     {pie2.map((d,i) => (
-                      <div key={i} style={{ display:"flex",alignItems:"center",gap:3,marginBottom:4 }}>
-                        <div style={{ width:8,height:8,background:vc(i),borderRadius:1,flexShrink:0,boxShadow:"0 1px 2px rgba(0,0,0,0.18)" }} />
-                        <RE v={d.name} set={v => updP2N(i,v)} defaultFs={8}
-                          style={{ color:"#1a3a6e",flex:1,lineHeight:1.2 }} />
+                      <div key={i} style={{ display:"flex",alignItems:"flex-start",gap:3,minWidth:0 }}>
+                        <div style={{ width:7,height:7,background:vc(i),borderRadius:1,marginTop:2,flexShrink:0,boxShadow:"0 1px 2px rgba(0,0,0,0.15)" }} />
+                        <RE v={d.name} set={v => updP2N(i,v)} defaultFs={7.5}
+                          style={{ color:"#1a3a6e",lineHeight:1.15,flex:1,minWidth:0,wordBreak:"break-word" as const }} />
                         <span contentEditable suppressContentEditableWarning
                           onBlur={e => updP2V(i, e.currentTarget.innerText.replace('%','').trim())}
-                          style={{ fontSize:8,color:"#374151",fontWeight:700,outline:"none",cursor:"text",minWidth:24,textAlign:"right" }}>{d.value}%</span>
+                          style={{ fontSize:7.5,color:"#374151",fontWeight:700,outline:"none",cursor:"text",whiteSpace:"nowrap",flexShrink:0 }}>{d.value}%</span>
                         {!printing && pie2.length>2 && <DelBtn onClick={() => delP2(i)} />}
                       </div>
                     ))}
